@@ -1,0 +1,8 @@
+/build/
+/.idea/
+/.gradle/
+
+/bitcoin_ontology.jsonld
+/bitcoin_ontology.nt
+/bitcoin_ontology.rdf
+/bitcoin_ontology.ttl
