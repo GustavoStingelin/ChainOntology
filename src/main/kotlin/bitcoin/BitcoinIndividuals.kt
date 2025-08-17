@@ -1,11 +1,18 @@
 package bitcoin
 
 /**
- * Bitcoin Individuals - Real-world Examples
+ * Bitcoin OWL2 Individuals Definition
  *
- * This file defines concrete examples of Bitcoin concepts that serve as
- * instances in the ontology. These individuals demonstrate how the abstract
- * concepts apply to real Bitcoin entities.
+ * This file defines concrete instances (Individuals) in the Bitcoin ontology.
+ * Individuals are specific, real-world examples of the abstract classes defined
+ * in BitcoinClasses.kt.
+ *
+ * Following OWL2 specification:
+ * - Individuals are concrete instances of Classes
+ * - Individuals can have property values (both ObjectProperty and DatatypeProperty)
+ * - Individuals represent actual entities in the Bitcoin ecosystem
+ *
+ * Examples: Genesis Block, Satoshi's first transaction, famous addresses, etc.
  */
 
 import ontology.createIndividual

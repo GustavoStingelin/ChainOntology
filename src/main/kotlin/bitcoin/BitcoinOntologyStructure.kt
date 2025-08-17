@@ -206,7 +206,21 @@ data class BitcoinAttributeProperties(
     /**
      * Get numerical attributes
      */
-    fun getNumericalAttributes(): List<DatatypeProperty> = listOf(height, difficulty, value, nonce, version, transactionCount, blockSize, lockTime, inputCount, outputCount, fee, confirmations)
+    fun getNumericalAttributes(): List<DatatypeProperty> =
+        listOf(
+            height,
+            difficulty,
+            value,
+            nonce,
+            version,
+            transactionCount,
+            blockSize,
+            lockTime,
+            inputCount,
+            outputCount,
+            fee,
+            confirmations,
+        )
 
     /**
      * Get temporal attributes
@@ -253,11 +267,11 @@ data class BitcoinOntologyStructure(
             issues.add("Some attribute properties are null")
         }
 
-        return if (issues.isEmpty()) {
-            ValidationResult.Success("Bitcoin ontology structure is valid")
-        } else {
-            ValidationResult.Failure(issues)
-        }
+        return ValidationResult(
+            isValid = issues.isEmpty(),
+            message = if (issues.isEmpty()) "Bitcoin ontology structure is valid" else "Validation failed",
+            errors = issues,
+        )
     }
 
     /**
@@ -271,22 +285,7 @@ data class BitcoinOntologyStructure(
         )
 }
 
-/**
- * Result of ontology validation
- */
-sealed class ValidationResult(
-    val message: String,
-) {
-    class Success(
-        message: String,
-    ) : ValidationResult(message)
-
-    class Failure(
-        val issues: List<String>,
-    ) : ValidationResult("Validation failed: ${issues.joinToString(", ")}")
-
-    val isValid: Boolean get() = this is Success
-}
+// ValidationResult is now defined in BitcoinClasses.kt
 
 /**
  * Statistics about the ontology structure

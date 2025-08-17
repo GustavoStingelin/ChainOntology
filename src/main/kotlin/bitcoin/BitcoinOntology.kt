@@ -105,23 +105,27 @@ class BitcoinOntology {
      * Create all Bitcoin entity classes using the concept definitions
      */
     private fun createBitcoinEntityClasses(): BitcoinEntityClasses {
-        // Create core entity classes from our concept definitions
-        val blockchain = createEntityClass(BitcoinEntityTypes.BLOCKCHAIN)
-        val block = createEntityClass(BitcoinEntityTypes.BLOCK)
-        val transaction = createEntityClass(BitcoinEntityTypes.TRANSACTION)
-        val address = createEntityClass(BitcoinEntityTypes.ADDRESS)
-        val utxo = createEntityClass(BitcoinEntityTypes.UTXO)
-        val mining = createEntityClass(BitcoinEntityTypes.MINING)
-        val node = createEntityClass(BitcoinEntityTypes.NODE)
-        val wallet = createEntityClass(BitcoinEntityTypes.WALLET)
-        val script = createEntityClass(BitcoinEntityTypes.SCRIPT)
-        val transactionInput = createEntityClass(BitcoinEntityTypes.TRANSACTION_INPUT)
-        val transactionOutput = createEntityClass(BitcoinEntityTypes.TRANSACTION_OUTPUT)
-        val outpoint = createEntityClass(BitcoinEntityTypes.OUTPOINT)
-        val scriptPubKey = createEntityClass(BitcoinEntityTypes.SCRIPT_PUB_KEY)
-        val consensusRule = createEntityClass(BitcoinEntityTypes.CONSENSUS_RULE)
-        val cryptography = createEntityClass(BitcoinEntityTypes.CRYPTOGRAPHY)
-        val network = createEntityClass(BitcoinEntityTypes.NETWORK)
+        // Create core entity classes from our class definitions
+        val blockchain = createEntityClass(BitcoinClasses.BLOCKCHAIN)
+        val block = createEntityClass(BitcoinClasses.BLOCK)
+        val transaction = createEntityClass(BitcoinClasses.TRANSACTION)
+        val address = createEntityClass(BitcoinClasses.ADDRESS)
+        val utxo = createEntityClass(BitcoinClasses.UTXO)
+        val mining =
+            model.createClass("${BitcoinNamespace.URI}Mining") {
+                label("Bitcoin Mining")
+                comment("The process of creating new blocks by solving proof-of-work puzzles")
+            }
+        val node = createEntityClass(BitcoinClasses.NODE)
+        val wallet = createEntityClass(BitcoinClasses.WALLET)
+        val script = createEntityClass(BitcoinClasses.SCRIPT)
+        val transactionInput = createEntityClass(BitcoinClasses.TRANSACTION_INPUT)
+        val transactionOutput = createEntityClass(BitcoinClasses.TRANSACTION_OUTPUT)
+        val outpoint = createEntityClass(BitcoinClasses.OUTPOINT)
+        val scriptPubKey = createEntityClass(BitcoinClasses.SCRIPT_PUB_KEY)
+        val consensusRule = createEntityClass(BitcoinClasses.CONSENSUS_RULE)
+        val cryptography = createEntityClass(BitcoinClasses.CRYPTOGRAPHIC_PRIMITIVE)
+        val network = createEntityClass(BitcoinClasses.NETWORK)
 
         // Create important subclasses for better organization
         createBitcoinSubclasses(node, script, transaction, cryptography, scriptPubKey)
@@ -147,13 +151,19 @@ class BitcoinOntology {
     }
 
     /**
-     * Helper function to create an entity class from a concept definition
+     * Helper function to create an entity class from a class definition
      */
-    private fun createEntityClass(concept: BitcoinEntityTypes.EntityDefinition) =
-        model.createClass("${BitcoinNamespace.URI}${concept.name}") {
-            label(concept.label)
+    private fun createEntityClass(classDefinition: ClassDefinition) =
+        model.createClass("${BitcoinNamespace.URI}${classDefinition.name}") {
+            label(classDefinition.label)
             comment(
-                "${concept.description}${if (concept.examples.isNotEmpty()) ". Examples: ${concept.examples.joinToString(", ")}" else ""}",
+                "${classDefinition.description}${if (classDefinition.examples.isNotEmpty()) {
+                    ". Examples: ${classDefinition.examples.joinToString(
+                        ", ",
+                    )}"
+                } else {
+                    ""
+                }}",
             )
         }
 
@@ -224,15 +234,15 @@ class BitcoinOntology {
         // Create relationship properties from our relationship definitions
         // Generic relationships without strict domain/range to allow reuse
         val contains =
-            model.createObjectProperty("${BitcoinNamespace.URI}${BitcoinRelationships.CONTAINS.name}") {
-                label(BitcoinRelationships.CONTAINS.label)
-                comment(BitcoinRelationships.CONTAINS.description)
+            model.createObjectProperty("${BitcoinNamespace.URI}${BitcoinObjectProperties.CONTAINS.name}") {
+                label(BitcoinObjectProperties.CONTAINS.label)
+                comment(BitcoinObjectProperties.CONTAINS.description)
             }
-        val follows = createRelationshipProperty(BitcoinRelationships.FOLLOWS, entities.block, entities.block)
-        val validates = createRelationshipProperty(BitcoinRelationships.VALIDATES, entities.node, entities.transaction)
-        val mines = createRelationshipProperty(BitcoinRelationships.MINES, entities.node, entities.block)
-        val broadcasts = createRelationshipProperty(BitcoinRelationships.BROADCASTS, entities.node, entities.transaction)
-        val signs = createRelationshipProperty(BitcoinRelationships.SIGNS, entities.wallet, entities.transaction)
+        val follows = createRelationshipProperty(BitcoinObjectProperties.FOLLOWS, entities.block, entities.block)
+        val validates = createRelationshipProperty(BitcoinObjectProperties.VALIDATES, entities.node, entities.transaction)
+        val mines = createRelationshipProperty(BitcoinObjectProperties.MINES, entities.node, entities.block)
+        val broadcasts = createRelationshipProperty(BitcoinObjectProperties.BROADCASTS, entities.node, entities.transaction)
+        val signs = createRelationshipProperty(BitcoinObjectProperties.SIGNS, entities.wallet, entities.transaction)
 
         val verifies =
             model.createObjectProperty("${BitcoinNamespace.URI}verifies") {
@@ -241,9 +251,9 @@ class BitcoinOntology {
             }
 
         val has =
-            model.createObjectProperty("${BitcoinNamespace.URI}${BitcoinRelationships.HAS.name}") {
-                label(BitcoinRelationships.HAS.label)
-                comment(BitcoinRelationships.HAS.description)
+            model.createObjectProperty("${BitcoinNamespace.URI}${BitcoinObjectProperties.HAS.name}") {
+                label(BitcoinObjectProperties.HAS.label)
+                comment(BitcoinObjectProperties.HAS.description)
             }
 
         val belongsTo =
@@ -261,22 +271,22 @@ class BitcoinOntology {
         // "secures" applies to multiple entity types (e.g., blocks, transactions).
         // Use OWL.Thing as a generic range to avoid incorrect range violations.
         val secures =
-            model.createObjectProperty("${BitcoinNamespace.URI}${BitcoinRelationships.SECURES.name}") {
-                label(BitcoinRelationships.SECURES.label)
-                comment(BitcoinRelationships.SECURES.description)
+            model.createObjectProperty("${BitcoinNamespace.URI}${BitcoinObjectProperties.SECURES.name}") {
+                label(BitcoinObjectProperties.SECURES.label)
+                comment(BitcoinObjectProperties.SECURES.description)
                 domain(entities.cryptography)
                 // Ensure OWL.Thing exists as range using URI helper
                 range(OWL.Thing.uri)
             }
 
         // Create the new critical relationships
-        val sendsTo = createRelationshipProperty(BitcoinRelationships.SENDS_TO, entities.transaction, entities.address)
-        val controls = createRelationshipProperty(BitcoinRelationships.CONTROLS, entities.wallet, entities.address)
-        val connectsTo = createRelationshipProperty(BitcoinRelationships.CONNECTS_TO, entities.node, entities.network)
-        val createsUTXO = createRelationshipProperty(BitcoinRelationships.CREATES_UTXO, entities.transactionOutput, entities.utxo)
-        val spendsFrom = createRelationshipProperty(BitcoinRelationships.SPENDS_FROM, entities.transactionInput, entities.address)
-        val appliesTo = createRelationshipProperty(BitcoinRelationships.APPLIES_TO, entities.consensusRule, entities.network)
-        val references = createRelationshipProperty(BitcoinRelationships.REFERENCES, entities.outpoint, entities.transactionOutput)
+        val sendsTo = createRelationshipProperty(BitcoinObjectProperties.SENDS_TO, entities.transaction, entities.address)
+        val controls = createRelationshipProperty(BitcoinObjectProperties.CONTROLS, entities.wallet, entities.address)
+        val connectsTo = createRelationshipProperty(BitcoinObjectProperties.CONNECTS_TO, entities.node, entities.network)
+        val createsUTXO = createRelationshipProperty(BitcoinObjectProperties.CREATES_UTXO, entities.transactionOutput, entities.utxo)
+        val spendsFrom = createRelationshipProperty(BitcoinObjectProperties.SPENDS_FROM, entities.transactionInput, entities.address)
+        val appliesTo = createRelationshipProperty(BitcoinObjectProperties.APPLIES_TO, entities.consensusRule, entities.network)
+        val references = createRelationshipProperty(BitcoinObjectProperties.REFERENCES, entities.outpoint, entities.transactionOutput)
 
         return BitcoinRelationshipProperties(
             contains,
@@ -304,7 +314,7 @@ class BitcoinOntology {
      * Helper function to create a relationship property from a definition
      */
     private fun createRelationshipProperty(
-        relationship: BitcoinRelationships.RelationshipDefinition,
+        relationship: ObjectPropertyDefinition,
         domainClass: OntClass,
         rangeClass: OntClass,
     ) = model.createObjectProperty("${BitcoinNamespace.URI}${relationship.name}") {
@@ -319,35 +329,39 @@ class BitcoinOntology {
      */
     private fun createBitcoinAttributes(entities: BitcoinEntityClasses): BitcoinAttributeProperties {
         // Create attribute properties from our property definitions
-        val hash = createAttributeProperty(BitcoinProperties.HASH, entities.block) { stringRange() }
+        val hash = createAttributeProperty(BitcoinDatatypeProperties.HASH, entities.block) { stringRange() }
         // Also applicable to Transactions
         hash.addDomain(entities.transaction)
-        
-        val merkleRoot = createAttributeProperty(BitcoinProperties.MERKLE_ROOT, entities.block) { stringRange() }
-        val previousBlockHash = createAttributeProperty(BitcoinProperties.PREVIOUS_BLOCK_HASH, entities.block) { stringRange() }
-        val height = createAttributeProperty(BitcoinProperties.HEIGHT, entities.block) { integerRange() }
+
+        val merkleRoot = createAttributeProperty(BitcoinDatatypeProperties.MERKLE_ROOT, entities.block) { stringRange() }
+        val previousBlockHash = createAttributeProperty(BitcoinDatatypeProperties.PREVIOUS_BLOCK_HASH, entities.block) { stringRange() }
+        val height = createAttributeProperty(BitcoinDatatypeProperties.HEIGHT, entities.block) { integerRange() }
 
         val timestamp =
-            model.createDatatypeProperty("${BitcoinNamespace.URI}${BitcoinProperties.TIMESTAMP.name}") {
-                label(BitcoinProperties.TIMESTAMP.label)
-                comment("${BitcoinProperties.TIMESTAMP.description}. Example: ${BitcoinProperties.TIMESTAMP.examples[0]}")
+            model.createDatatypeProperty("${BitcoinNamespace.URI}${BitcoinDatatypeProperties.TIMESTAMP.name}") {
+                label(BitcoinDatatypeProperties.TIMESTAMP.label)
+                comment("${BitcoinDatatypeProperties.TIMESTAMP.description}. Example: ${BitcoinDatatypeProperties.TIMESTAMP.examples[0]}")
                 // Applies to both blocks and transactions
                 domain(entities.block)
                 domain(entities.transaction)
                 dateTimeRange()
             }
 
-        val difficulty = createAttributeProperty(BitcoinProperties.DIFFICULTY, entities.block) { doubleRange() }
-        val value = createAttributeProperty(BitcoinProperties.VALUE, entities.utxo) { decimalRange() }
+        val difficulty = createAttributeProperty(BitcoinDatatypeProperties.DIFFICULTY, entities.block) { doubleRange() }
+        val value = createAttributeProperty(BitcoinDatatypeProperties.VALUE, entities.utxo) { decimalRange() }
         // Also applicable to Transactions and TransactionOutputs for values
         value.addDomain(entities.transaction)
         value.addDomain(entities.transactionOutput)
-        val nonce = createAttributeProperty(BitcoinProperties.NONCE, entities.block) { integerRange() }
+        val nonce = createAttributeProperty(BitcoinDatatypeProperties.NONCE, entities.block) { integerRange() }
 
         val version =
-            model.createDatatypeProperty("${BitcoinNamespace.URI}${BitcoinProperties.VERSION.name}") {
-                label(BitcoinProperties.VERSION.label)
-                comment("${BitcoinProperties.VERSION.description}. Examples: ${BitcoinProperties.VERSION.examples.joinToString(", ")}")
+            model.createDatatypeProperty("${BitcoinNamespace.URI}${BitcoinDatatypeProperties.VERSION.name}") {
+                label(BitcoinDatatypeProperties.VERSION.label)
+                comment(
+                    "${BitcoinDatatypeProperties.VERSION.description}. Examples: ${BitcoinDatatypeProperties.VERSION.examples.joinToString(
+                        ", ",
+                    )}",
+                )
                 // Applies to both blocks and transactions
                 domain(entities.block)
                 domain(entities.transaction)
@@ -355,22 +369,22 @@ class BitcoinOntology {
             }
 
         // Block-specific properties
-        val transactionCount = createAttributeProperty(BitcoinProperties.TRANSACTION_COUNT, entities.block) { integerRange() }
-        val blockSize = createAttributeProperty(BitcoinProperties.BLOCK_SIZE, entities.block) { integerRange() }
+        val transactionCount = createAttributeProperty(BitcoinDatatypeProperties.TRANSACTION_COUNT, entities.block) { integerRange() }
+        val blockSize = createAttributeProperty(BitcoinDatatypeProperties.BLOCK_SIZE, entities.block) { integerRange() }
 
         // Transaction-specific properties
-        val lockTime = createAttributeProperty(BitcoinProperties.LOCK_TIME, entities.transaction) { integerRange() }
-        val inputCount = createAttributeProperty(BitcoinProperties.INPUT_COUNT, entities.transaction) { integerRange() }
-        val outputCount = createAttributeProperty(BitcoinProperties.OUTPUT_COUNT, entities.transaction) { integerRange() }
-        val fee = createAttributeProperty(BitcoinProperties.FEE, entities.transaction) { integerRange() }
+        val lockTime = createAttributeProperty(BitcoinDatatypeProperties.LOCK_TIME, entities.transaction) { integerRange() }
+        val inputCount = createAttributeProperty(BitcoinDatatypeProperties.INPUT_COUNT, entities.transaction) { integerRange() }
+        val outputCount = createAttributeProperty(BitcoinDatatypeProperties.OUTPUT_COUNT, entities.transaction) { integerRange() }
+        val fee = createAttributeProperty(BitcoinDatatypeProperties.FEE, entities.transaction) { integerRange() }
 
         // UTXO-specific properties
-        val confirmations = createAttributeProperty(BitcoinProperties.CONFIRMATIONS, entities.utxo) { integerRange() }
-        val spendable = createAttributeProperty(BitcoinProperties.SPENDABLE, entities.utxo) { booleanRange() }
+        val confirmations = createAttributeProperty(BitcoinDatatypeProperties.CONFIRMATIONS, entities.utxo) { integerRange() }
+        val spendable = createAttributeProperty(BitcoinDatatypeProperties.SPENDABLE, entities.utxo) { booleanRange() }
 
         // Address-specific properties
-        val addressType = createAttributeProperty(BitcoinProperties.ADDRESS_TYPE, entities.address) { stringRange() }
-        val publicKey = createAttributeProperty(BitcoinProperties.PUBLIC_KEY, entities.address) { stringRange() }
+        val addressType = createAttributeProperty(BitcoinDatatypeProperties.ADDRESS_TYPE, entities.address) { stringRange() }
+        val publicKey = createAttributeProperty(BitcoinDatatypeProperties.PUBLIC_KEY_HEX, entities.address) { stringRange() }
 
         return BitcoinAttributeProperties(
             hash,
@@ -399,7 +413,7 @@ class BitcoinOntology {
      * Helper function to create an attribute property from a definition
      */
     private fun createAttributeProperty(
-        property: BitcoinProperties.PropertyDefinition,
+        property: DatatypePropertyDefinition,
         domainClass: OntClass,
         rangeSetup: DatatypePropertyBuilder.() -> Unit,
     ) = model.createDatatypeProperty("${BitcoinNamespace.URI}${property.name}") {
@@ -499,16 +513,16 @@ class BitcoinOntology {
         structure.attributes.hash.convertToFunctionalProperty()
         structure.attributes.merkleRoot.convertToFunctionalProperty()
         structure.attributes.previousBlockHash.convertToFunctionalProperty()
-        
+
         // Height should be functional - each block has exactly one height
         structure.attributes.height.convertToFunctionalProperty()
-        
+
         // Value should be functional - each UTXO has exactly one value
         structure.attributes.value.convertToFunctionalProperty()
-        
+
         // Address type should be functional
         structure.attributes.addressType.convertToFunctionalProperty()
-        
+
         // Block size and transaction counts should be functional
         structure.attributes.blockSize.convertToFunctionalProperty()
         structure.attributes.transactionCount.convertToFunctionalProperty()
@@ -521,35 +535,40 @@ class BitcoinOntology {
      */
     private fun createAddressTypeHierarchy() {
         // Create address type subclasses
-        val p2pkhAddress = model.createClass("${BitcoinNamespace.URI}P2PKHAddress") {
-            label("Pay to Public Key Hash Address")
-            comment("Legacy Bitcoin address format starting with '1'")
-            superClass(structure.entities.address)
-        }
-        
-        val p2shAddress = model.createClass("${BitcoinNamespace.URI}P2SHAddress") {
-            label("Pay to Script Hash Address")
-            comment("Script address format starting with '3'")
-            superClass(structure.entities.address)
-        }
-        
-        val p2wpkhAddress = model.createClass("${BitcoinNamespace.URI}P2WPKHAddress") {
-            label("Pay to Witness Public Key Hash Address")
-            comment("Native SegWit address format (bech32)")
-            superClass(structure.entities.address)
-        }
-        
-        val p2wshAddress = model.createClass("${BitcoinNamespace.URI}P2WSHAddress") {
-            label("Pay to Witness Script Hash Address")
-            comment("Native SegWit script address format (bech32)")
-            superClass(structure.entities.address)
-        }
-        
-        val p2trAddress = model.createClass("${BitcoinNamespace.URI}P2TRAddress") {
-            label("Pay to Taproot Address")
-            comment("Taproot address format (bech32m)")
-            superClass(structure.entities.address)
-        }
+        val p2pkhAddress =
+            model.createClass("${BitcoinNamespace.URI}P2PKHAddress") {
+                label("Pay to Public Key Hash Address")
+                comment("Legacy Bitcoin address format starting with '1'")
+                superClass(structure.entities.address)
+            }
+
+        val p2shAddress =
+            model.createClass("${BitcoinNamespace.URI}P2SHAddress") {
+                label("Pay to Script Hash Address")
+                comment("Script address format starting with '3'")
+                superClass(structure.entities.address)
+            }
+
+        val p2wpkhAddress =
+            model.createClass("${BitcoinNamespace.URI}P2WPKHAddress") {
+                label("Pay to Witness Public Key Hash Address")
+                comment("Native SegWit address format (bech32)")
+                superClass(structure.entities.address)
+            }
+
+        val p2wshAddress =
+            model.createClass("${BitcoinNamespace.URI}P2WSHAddress") {
+                label("Pay to Witness Script Hash Address")
+                comment("Native SegWit script address format (bech32)")
+                superClass(structure.entities.address)
+            }
+
+        val p2trAddress =
+            model.createClass("${BitcoinNamespace.URI}P2TRAddress") {
+                label("Pay to Taproot Address")
+                comment("Taproot address format (bech32m)")
+                superClass(structure.entities.address)
+            }
     }
 
     /**
